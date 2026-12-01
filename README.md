@@ -4,6 +4,8 @@ Xerxes is an anonymizer for French text.
 It could also work with other languages with a bit of tweaking
 with the way words are handled and changing name lists.
 
+This project's name is a reference to the excellent Deftones song.
+
 > **Warning:** xerxes does not guarantee that all personal data is removed.
 > Review the output before sharing it. You remain responsible for the data you process.
 > For instance, first name that is also a common French word (Pierre) at the start

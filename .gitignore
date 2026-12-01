@@ -1,0 +1,4 @@
+build/
+sources/
+.vscode/
+dictionaries/specific.txt

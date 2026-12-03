@@ -52,11 +52,13 @@ def csv_rows(url, path, member, delimiter, **options):
         yield from csv.DictReader(io.TextIOWrapper(archive.open(name), encoding="utf-8"), delimiter=delimiter, **options)
 
 
+# lowercase no accents
 def fold(word):
     word = word.lower().replace("œ", "oe").replace("æ", "ae").replace("ß", "ss").replace("’", "'")
     return "".join(c for c in unicodedata.normalize("NFD", word) if not unicodedata.combining(c))
 
 
+# d'Angelo: d'angelo and angelo
 def name_words(text):
     for word in WORD.findall(text):
         word = word.lower()
@@ -65,6 +67,7 @@ def name_words(text):
                 yield candidate
 
 
+# form -> occurrences per million words
 def lexique_forms():
     forms = defaultdict(float)
     rows = csv_rows(LEXIQUE_URL, SOURCES / "lexique" / "Lexique415.zip", "Lexique4.15.txt", "\t", quoting=csv.QUOTE_NONE)
@@ -78,6 +81,7 @@ def insee_names():
     return {word for row in rows for word in name_words(row["prenom"])}
 
 
+# folded first name -> births in France since 1900
 def insee_births():
     births = defaultdict(int)
     rows = csv_rows(INSEE_BIRTHS_URL, SOURCES / "insee" / "prenoms-2025-nat_csv.zip", "prenoms-2025-nat.csv", ";")

@@ -19,8 +19,7 @@ struct Candidate {
     int count = 0;
 };
 
-// Review of unknown words in a sample, accepted ones added to specific.txt
-// (words outside base, specific and grammatical, in order of appearance)
+// words outside base, specific, grammatical and denied, in order of appearance
 std::vector<Candidate> unknown_words(std::string_view sample, const Lexicon& lexicon)
 {
     std::vector<Candidate> candidates;
@@ -29,7 +28,8 @@ std::vector<Candidate> unknown_words(std::string_view sample, const Lexicon& lex
         if (token.kind != TokenKind::Word)
             continue;
         auto word = fold(token.text);
-        if (lexicon.base.contains(word) || lexicon.specific.contains(word) || lexicon.grammatical.contains(word))
+        if (lexicon.base.contains(word) || lexicon.specific.contains(word) || lexicon.grammatical.contains(word)
+            || lexicon.denied.contains(word))
             continue;
         const auto [entry, inserted] = index.try_emplace(word, candidates.size());
         if (inserted)
@@ -64,6 +64,19 @@ std::string context(std::string_view sample, std::string_view word)
                        end < line_end ? "..." : "");
 }
 
+std::string plural(std::size_t number, std::string_view noun)
+{
+    return std::format("{} {}{}", number, noun, number == 1 ? "" : "s");
+}
+
+// Julien, 3x, name list
+//   Bonjour Julien, c'est Claire...
+std::string describe(const Candidate& candidate, std::string_view sample, const Lexicon& lexicon)
+{
+    return std::format("{}, {}x{}\n  {}", candidate.first, candidate.count,
+                       lexicon.names.contains(candidate.word) ? ", name list" : "", context(sample, candidate.first));
+}
+
 char ask()
 {
     std::string answer;
@@ -80,23 +93,29 @@ char ask()
 void run_setup(std::string_view sample, Lexicon& lexicon)
 {
     const auto candidates = unknown_words(sample, lexicon);
-    std::cout << candidates.size() << " unknown words\n";
+    std::cout << plural(candidates.size(), "unknown word") << '\n';
 
-    int accepted = 0;
+    std::size_t accepted = 0;
     for (std::size_t i = 0; i < candidates.size(); ++i) {
         const auto& candidate = candidates[i];
-        std::cout << std::format("({}/{}) {}, {}x{}\n  {}\n", i + 1, candidates.size(), candidate.first, candidate.count,
-                                 lexicon.names.contains(candidate.word) ? ", name list" : "",
-                                 context(sample, candidate.first));
+        std::cout << std::format("({}/{}) {}\n", i + 1, candidates.size(), describe(candidate, sample, lexicon));
         const char answer = ask();
         if (answer == 'q')
             break;
         if (answer == 'a') {
-            add_specific(lexicon, candidate.word);
+            keep(lexicon, {candidate.word});
             ++accepted;
         }
     }
-    std::cout << accepted << " words added to specific.txt\n";
+    std::cout << plural(accepted, "word") << " added to specific.txt\n";
+}
+
+void list_unknown(std::string_view sample, const Lexicon& lexicon)
+{
+    const auto candidates = unknown_words(sample, lexicon);
+    for (const auto& candidate : candidates)
+        std::cout << describe(candidate, sample, lexicon) << '\n';
+    std::cout << plural(candidates.size(), "unknown word") << '\n';
 }
 
 } // namespace xerxes

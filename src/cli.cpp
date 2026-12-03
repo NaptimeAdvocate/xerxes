@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <format>
 #include <fstream>
 #include <iostream>
 #include <iterator>
@@ -18,14 +19,28 @@ namespace {
 constexpr std::string_view help = R"(
   HELP                                this list
   SETUP "sample"                      review of unknown words in a sample
+  UNKNOWN "sample"                    unknown words of a sample, no review
   ANON "in" OUTPUT "out" [REMNUM]     sensitive words -> [ANONYMIZED]
   PSEUDO "in" OUTPUT "out" [REMNUM]   names -> [PERSON-nnnnnnn]
                                       other sensitive words -> [ANONYMIZED-nnnnnnn]
+  KEEP "word" ...                     word never anonymized (specific.txt)
+  UNKEEP "word" ...                   word out of specific.txt
+  DENY "word" ...                     word always anonymized (denied.txt)
+  UNDENY "word" ...                   word out of denied.txt
+  SPECIFIC                            words of specific.txt
+  DENIED                              words of denied.txt
   EXIT                                exit
 
   REMNUM                              numbers anonymized as well
 
 )";
+
+constexpr std::pair<std::string_view, CommandKind> commands[] = {
+    {"HELP", CommandKind::Help},       {"SETUP", CommandKind::Setup},       {"UNKNOWN", CommandKind::Unknown},
+    {"ANON", CommandKind::Anon},       {"PSEUDO", CommandKind::Pseudo},     {"KEEP", CommandKind::Keep},
+    {"UNKEEP", CommandKind::Unkeep},   {"DENY", CommandKind::Deny},         {"UNDENY", CommandKind::Undeny},
+    {"SPECIFIC", CommandKind::Specific}, {"DENIED", CommandKind::Denied}, {"EXIT", CommandKind::Exit},
+};
 
 std::vector<std::string> split(std::string_view line)
 {
@@ -76,17 +91,25 @@ void write_file(const std::filesystem::path& path, std::string_view content)
 CommandKind command_kind(const std::string& word)
 {
     const auto name = upper(word);
-    if (name == "HELP")
-        return CommandKind::Help;
-    if (name == "SETUP")
-        return CommandKind::Setup;
-    if (name == "ANON")
-        return CommandKind::Anon;
-    if (name == "PSEUDO")
-        return CommandKind::Pseudo;
-    if (name == "EXIT")
-        return CommandKind::Exit;
-    throw Error("unknown command " + word + ", type HELP");
+    const auto command = std::ranges::find(commands, name, &std::pair<std::string_view, CommandKind>::first);
+    if (command == std::ranges::end(commands))
+        throw Error("unknown command " + word + ", type HELP");
+    return command->second;
+}
+
+void print_words(const WordSet& words, std::string_view file)
+{
+    for (const auto& word : sorted(words))
+        std::cout << word << '\n';
+    std::cout << std::format("{} word{} in {}\n", words.size(), words.size() == 1 ? "" : "s", file);
+}
+
+void confirm(const std::vector<std::string>& words, std::string_view what)
+{
+    if (words.size() == 1)
+        std::cout << words.front() << ' ' << what << '\n';
+    else
+        std::cout << words.size() << " words " << what << '\n';
 }
 
 } // namespace
@@ -99,14 +122,24 @@ std::optional<Command> parse_command(std::string_view line)
 
     Command command;
     command.kind = command_kind(words[0]);
-    const bool anonymizes = command.kind == CommandKind::Anon || command.kind == CommandKind::Pseudo;
-    const bool reads_file = anonymizes || command.kind == CommandKind::Setup;
+    const auto kind = command.kind;
+    const bool anonymizes = kind == CommandKind::Anon || kind == CommandKind::Pseudo;
+    const bool reads_file = anonymizes || kind == CommandKind::Setup || kind == CommandKind::Unknown;
+    const bool takes_word = kind == CommandKind::Keep || kind == CommandKind::Unkeep || kind == CommandKind::Deny
+        || kind == CommandKind::Undeny;
     std::size_t i = 1;
 
     if (reads_file) {
         if (i == words.size())
             throw Error("must specify input path");
         command.input = to_path(words[i++]);
+    }
+
+    if (takes_word) {
+        if (i == words.size())
+            throw Error("must specify a word");
+        while (i < words.size())
+            command.words.push_back(words[i++]);
     }
 
     if (anonymizes) {
@@ -141,6 +174,9 @@ void execute(const Command& command, Lexicon& lexicon)
     case CommandKind::Setup:
         run_setup(read_file(command.input), lexicon);
         break;
+    case CommandKind::Unknown:
+        list_unknown(read_file(command.input), lexicon);
+        break;
     case CommandKind::Anon:
     case CommandKind::Pseudo: {
         const auto mode = command.kind == CommandKind::Anon ? Mode::Anon : Mode::Pseudo;
@@ -148,6 +184,28 @@ void execute(const Command& command, Lexicon& lexicon)
         std::cout << "saved to " << to_utf8(command.output) << '\n';
         break;
     }
+    case CommandKind::Keep:
+        keep(lexicon, command.words);
+        confirm(command.words, "kept");
+        break;
+    case CommandKind::Unkeep:
+        unkeep(lexicon, command.words);
+        confirm(command.words, "no longer kept");
+        break;
+    case CommandKind::Deny:
+        deny(lexicon, command.words);
+        confirm(command.words, "always anonymized");
+        break;
+    case CommandKind::Undeny:
+        undeny(lexicon, command.words);
+        confirm(command.words, "no longer always anonymized");
+        break;
+    case CommandKind::Specific:
+        print_words(lexicon.specific, "specific.txt");
+        break;
+    case CommandKind::Denied:
+        print_words(lexicon.denied, "denied.txt");
+        break;
     case CommandKind::Exit:
         break;
     }

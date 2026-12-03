@@ -2,3 +2,4 @@ build/
 sources/
 .vscode/
 dictionaries/specific.txt
+dictionaries/denied.txt

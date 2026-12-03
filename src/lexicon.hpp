@@ -3,6 +3,7 @@
 #include <filesystem>
 #include <string>
 #include <unordered_set>
+#include <vector>
 
 namespace xerxes {
 
@@ -13,10 +14,16 @@ struct Lexicon {
     WordSet names;
     WordSet grammatical;
     WordSet specific;
-    std::filesystem::path specific_file;
+    WordSet denied;
+    std::filesystem::path directory;
 };
 
 Lexicon load_lexicon(const std::filesystem::path& directory);
-void add_specific(Lexicon& lexicon, const std::string& word);
+std::vector<std::string> sorted(const WordSet& words);
+
+void keep(Lexicon& lexicon, const std::vector<std::string>& words);
+void unkeep(Lexicon& lexicon, const std::vector<std::string>& words);
+void deny(Lexicon& lexicon, const std::vector<std::string>& words);
+void undeny(Lexicon& lexicon, const std::vector<std::string>& words);
 
 } // namespace xerxes

@@ -2,6 +2,7 @@
 #include "error.hpp"
 #include "utf8.hpp"
 
+#include <algorithm>
 #include <fstream>
 
 namespace xerxes {
@@ -25,6 +26,19 @@ WordSet load_required(const std::filesystem::path& file)
     return load_words(file);
 }
 
+void save_words(const std::filesystem::path& file, const WordSet& words)
+{
+    std::ofstream out(file);
+    for (const auto& word : sorted(words))
+        out << word << '\n';
+}
+
+void save(const Lexicon& lexicon)
+{
+    save_words(lexicon.directory / "specific.txt", lexicon.specific);
+    save_words(lexicon.directory / "denied.txt", lexicon.denied);
+}
+
 } // namespace
 
 Lexicon load_lexicon(const std::filesystem::path& directory)
@@ -34,14 +48,48 @@ Lexicon load_lexicon(const std::filesystem::path& directory)
         .names = load_required(directory / "names.txt"),
         .grammatical = load_required(directory / "grammatical.txt"),
         .specific = load_words(directory / "specific.txt"),
-        .specific_file = directory / "specific.txt",
+        .denied = load_words(directory / "denied.txt"),
+        .directory = directory,
     };
 }
 
-void add_specific(Lexicon& lexicon, const std::string& word)
+std::vector<std::string> sorted(const WordSet& words)
 {
-    lexicon.specific.insert(word);
-    std::ofstream(lexicon.specific_file, std::ios::app) << word << '\n';
+    std::vector<std::string> list(words.begin(), words.end());
+    std::ranges::sort(list);
+    return list;
+}
+
+void keep(Lexicon& lexicon, const std::vector<std::string>& words)
+{
+    for (const auto& word : words) {
+        lexicon.denied.erase(fold(word));
+        lexicon.specific.insert(fold(word));
+    }
+    save(lexicon);
+}
+
+void unkeep(Lexicon& lexicon, const std::vector<std::string>& words)
+{
+    for (const auto& word : words)
+        lexicon.specific.erase(fold(word));
+    save(lexicon);
+}
+
+void deny(Lexicon& lexicon, const std::vector<std::string>& words)
+{
+    for (const auto& word : words) {
+        lexicon.specific.erase(fold(word));
+        lexicon.denied.insert(fold(word));
+    }
+    save(lexicon);
+}
+
+void undeny(Lexicon& lexicon, const std::vector<std::string>& words)
+{
+    for (const auto& word : words)
+        lexicon.denied.erase(fold(word));
+    save(lexicon);
 }
 
 } // namespace xerxes

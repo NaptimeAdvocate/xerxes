@@ -45,10 +45,13 @@ Verdict classify(const Token& token, const Lexicon& lexicon, const WordSet& mid_
     }
 
     const auto word = fold(token.text);
+    const bool name = lexicon.names.contains(word);
+    if (lexicon.denied.contains(word))
+        return name ? Verdict::Person : Verdict::Redact;
     if (lexicon.specific.contains(word) || lexicon.grammatical.contains(word))
         return Verdict::Keep;
     const bool known = lexicon.base.contains(word);
-    if (lexicon.names.contains(word) && (!known || (capitalized(token.text) && mid_sentence_capitals.contains(word))))
+    if (name && (!known || (capitalized(token.text) && mid_sentence_capitals.contains(word))))
         return Verdict::Person;
     return known ? Verdict::Keep : Verdict::Redact;
 }

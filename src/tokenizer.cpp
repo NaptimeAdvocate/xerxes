@@ -41,7 +41,6 @@ char32_t code_point_at(std::string_view text, std::size_t pos)
     return pos < text.size() ? decode(text, pos) : U'\0';
 }
 
-// [ANONYMIZED], [ANONYMIZED-nnnnnnn], [PERSON-nnnnnnn]
 std::size_t marker_length(std::string_view rest)
 {
     constexpr std::string_view redacted = "[ANONYMIZED]";
@@ -56,7 +55,6 @@ std::size_t marker_length(std::string_view rest)
     return 0;
 }
 
-// anything with @, trailing . and - excluded
 std::size_t email_length(std::string_view rest)
 {
     constexpr std::u32string_view symbols = U"._-+%@";
@@ -73,7 +71,6 @@ std::size_t email_length(std::string_view rest)
     return rest.substr(0, length).find('@') == std::string_view::npos ? 0 : length;
 }
 
-// digit groups split by single spaces, dots or dashes, 10 digits or more
 std::size_t phone_length(std::string_view rest)
 {
     std::size_t length = byte_at(rest, 0) == '+' ? 1 : 0;
@@ -103,7 +100,6 @@ std::size_t number_length(std::string_view rest)
     return length;
 }
 
-// letters and digits, apostrophes between letters
 std::size_t word_length(std::string_view rest)
 {
     std::size_t length = 0;
@@ -118,7 +114,7 @@ std::size_t word_length(std::string_view rest)
     return length;
 }
 
-// c'est -> c' + est, aujourd'hui whole
+// c'est -> c' + est, aujourd'hui -> aujourd'hui
 std::size_t elision_length(std::string_view word)
 {
     for (std::size_t pos = 0; pos < word.size();) {
@@ -169,7 +165,8 @@ std::vector<Token> tokenize(std::string_view text)
             const bool after_title = !tokens.empty() && tokens.back().kind == TokenKind::Word
                 && listed(titles, fold(tokens.back().text));
             add(TokenKind::Other, char_length);
-            if (c == '\n' || c == '!' || c == '?' || c == U'…' || (c == '.' && !after_title))
+            // ':' for "Speaker: Utterance" transcript lines
+            if (c == '\n' || c == '!' || c == '?' || c == U'…' || c == ':' || (c == '.' && !after_title))
                 sentence_start = true;
         }
     }

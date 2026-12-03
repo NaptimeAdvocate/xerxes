@@ -25,9 +25,19 @@ shown words that would otherwise be anonymized and be able to add them in a dict
 
 ## Build
 
+Needs CMake 3.20+, Ninja and a C++20 compiler with `<format>` (GCC 13+, Clang 17+).
+
 ```
 cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=g++
 cmake --build build
+```
+
+Then run `build/xerxes` (`build\xerxes.exe` on Windows) and type `HELP`:
+
+```
+xerxes> SETUP "calls/sample.txt"
+xerxes> PSEUDO "calls/monday.txt" OUTPUT "out/monday.txt"
+saved to out/monday.txt
 ```
 
 ## Commands
@@ -36,8 +46,12 @@ cmake --build build
 |---|---|
 | `HELP` | command list |
 | `SETUP "sample"` | review of unknown words in a sample. Accepted words are added to `specific.txt` |
+| `UNKNOWN "sample"` | unknown words of a sample, without review |
 | `ANON "in" OUTPUT "out" [REMNUM]` | sensitive words -> `[ANONYMIZED]` |
 | `PSEUDO "in" OUTPUT "out" [REMNUM]` | names -> `[PERSON-nnnnnnn]`, other sensitive words -> `[ANONYMIZED-nnnnnnn]` |
+| `KEEP "word" ...` / `UNKEEP "word" ...` | one or more words in / out of `specific.txt` |
+| `DENY "word" ...` / `UNDENY "word" ...` | one or more words in / out of `denied.txt` |
+| `SPECIFIC` / `DENIED` | words of `specific.txt` / `denied.txt` |
 | `EXIT` | exit |
 
 `REMNUM`: numbers -> `[ANONYMIZED]`. Without the `REMNUM` argument numbers are kept.
@@ -51,7 +65,8 @@ The word lists are `dictionaries/`, UTF-8, one word per line, case + accents are
 | `base.txt` | French dictionary, without common first names rare as words |
 | `names.txt` | first names and surnames, all origins |
 | `grammatical.txt` | articles, pronouns, prepositions, conjunctions |
-| `specific.txt` | words accepted during SETUP |
+| `specific.txt` | words accepted during SETUP or with KEEP |
+| `denied.txt` | words always anonymized, added with DENY |
 
 `base.txt` and `names.txt` generated from the sources below, downloaded into `sources/`:
 
@@ -63,6 +78,7 @@ python scripts/build_lists.py
 
 Per word, first match:
 
+0. in `denied.txt` -> anonymized, PERSON if in `names.txt`
 1. in `specific.txt` -> kept
 2. in `grammatical.txt` -> kept
 3. in `names.txt` only -> PERSON
@@ -73,7 +89,7 @@ Per word, first match:
 - Always anonymized: emails (anything with `@`), phone numbers (10+ digits), identifiers starting with a letter (`ID4521`).
 - Kept unless `REMNUM`: numbers, including stuff like `1er` and `14h30`.
 - Elisions split: `c'est` -> `c'` + `est`.
-- Sentence start: line start, or after `.` `!` `?` `…`, except after `M.` `Mme.` `Mlle.` `Dr.` `Me.` `Pr.`
+- Sentence start: line start, or after `.` `!` `?` `…` `:`, except after `M.` `Mme.` `Mlle.` `Dr.` `Me.` `Pr.`
 - PSEUDO: 7 random digits, unique and consistent within a file
 
 ## Credits

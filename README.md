@@ -54,6 +54,8 @@ saved to out/monday.txt
 | `SPECIFIC` / `DENIED` | words of `specific.txt` / `denied.txt` |
 | `EXIT` | exit |
 
+Folder as `"in"`: each file in it -> same name in the `"out"` folder, subfolders skipped.
+
 `REMNUM`: numbers -> `[ANONYMIZED]`. Without the `REMNUM` argument numbers are kept.
 
 `REMDATE`: dates (`12/03/1985`, `12/03`, `1er janvier 2020`, `mars 2024`) -> `[ANONYMIZED]`. Without the `REMDATE` argument dates are kept.

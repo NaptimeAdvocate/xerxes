@@ -115,6 +115,14 @@ void confirm(const std::vector<std::string>& words, std::string_view what)
         std::cout << words.size() << " words " << what << '\n';
 }
 
+void anonymize_file(const Command& command, const std::filesystem::path& input, const std::filesystem::path& output,
+                    const Lexicon& lexicon)
+{
+    const auto mode = command.kind == CommandKind::Anon ? Mode::Anon : Mode::Pseudo;
+    write_file(output, anonymize(read_file(input), lexicon, mode, command.remove_numbers, command.remove_dates));
+    std::cout << "saved to " << to_utf8(output) << '\n';
+}
+
 } // namespace
 
 std::optional<Command> parse_command(std::string_view line)
@@ -183,13 +191,15 @@ void execute(const Command& command, Lexicon& lexicon)
         list_unknown(read_file(command.input), lexicon);
         break;
     case CommandKind::Anon:
-    case CommandKind::Pseudo: {
-        const auto mode = command.kind == CommandKind::Anon ? Mode::Anon : Mode::Pseudo;
-        write_file(command.output,
-                   anonymize(read_file(command.input), lexicon, mode, command.remove_numbers, command.remove_dates));
-        std::cout << "saved to " << to_utf8(command.output) << '\n';
+    case CommandKind::Pseudo:
+        if (!std::filesystem::is_directory(command.input)) {
+            anonymize_file(command, command.input, command.output, lexicon);
+            break;
+        }
+        for (const auto& entry : std::filesystem::directory_iterator(command.input))
+            if (entry.is_regular_file())
+                anonymize_file(command, entry.path(), command.output / entry.path().filename(), lexicon);
         break;
-    }
     case CommandKind::Keep:
         keep(lexicon, command.words);
         confirm(command.words, "kept");

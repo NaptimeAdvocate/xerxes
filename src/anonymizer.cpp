@@ -17,6 +17,8 @@ constexpr std::string_view street_types[] = {"rue", "avenue", "boulevard", "bd",
                                              "cite", "residence", "lotissement", "hameau", "faubourg", "esplanade", "promenade"};
 constexpr std::string_view street_number_parts[] = {" ", ",", "bis", "ter"};
 constexpr std::string_view street_fillers[] = {" ", "-", "l'", "d'", "de", "du", "des", "la", "le", "les"};
+constexpr std::string_view titles[] = {"monsieur", "madame", "mademoiselle", "docteur", "maitre", "professeur",
+                                       "m", "mme", "mlle", "dr", "me", "pr"};
 
 bool listed(const auto& list, std::string_view word)
 {
@@ -46,8 +48,9 @@ std::vector<Token> merge_addresses(const std::vector<Token>& tokens, const Lexic
 {
     std::vector<Token> merged;
     for (std::size_t i = 0; i < tokens.size(); ++i) {
-        merged.push_back(tokens[i]);
-        if (!street_start(tokens, i))
+        const bool street = street_start(tokens, i);
+        merged.push_back(street ? Token{TokenKind::Other, tokens[i].text} : tokens[i]);
+        if (!street)
             continue;
         std::size_t first = 0;
         std::size_t last = 0;
@@ -89,7 +92,24 @@ WordSet capitalized_mid_sentence(const std::vector<Token>& tokens)
     return words;
 }
 
-Verdict classify(const Token& token, const Lexicon& lexicon, const WordSet& mid_sentence_capitals, bool remove_numbers)
+WordSet names_after_titles(const std::vector<Token>& tokens)
+{
+    WordSet words;
+    for (std::size_t i = 0; i < tokens.size(); ++i) {
+        if (tokens[i].kind != TokenKind::Word || !listed(titles, fold(tokens[i].text)))
+            continue;
+        auto next = i + 1;
+        while (next < tokens.size() && (tokens[next].text == " " || tokens[next].text == "."))
+            ++next;
+        if (next < tokens.size() && tokens[next].kind == TokenKind::Word && !tokens[next].sentence_start
+            && capitalized(tokens[next].text))
+            words.insert(fold(tokens[next].text));
+    }
+    return words;
+}
+
+Verdict classify(const Token& token, const Lexicon& lexicon, const WordSet& title_names,
+                 const WordSet& mid_sentence_capitals, bool remove_numbers)
 {
     switch (token.kind) {
     case TokenKind::Other:
@@ -107,10 +127,10 @@ Verdict classify(const Token& token, const Lexicon& lexicon, const WordSet& mid_
     }
 
     const auto word = fold(token.text);
-    const bool name = lexicon.names.contains(word);
+    const bool name = lexicon.names.contains(word) || title_names.contains(word);
     if (lexicon.denied.contains(word))
         return name ? Verdict::Person : Verdict::Redact;
-    if (lexicon.specific.contains(word) || lexicon.grammatical.contains(word))
+    if (lexicon.specific.contains(word) || lexicon.grammatical.contains(word) || listed(titles, word))
         return Verdict::Keep;
     const bool known = lexicon.base.contains(word);
     if (name && (!known || (capitalized(token.text) && mid_sentence_capitals.contains(word))))
@@ -123,11 +143,12 @@ Verdict classify(const Token& token, const Lexicon& lexicon, const WordSet& mid_
 std::string anonymize(std::string_view text, const Lexicon& lexicon, Mode mode, bool remove_numbers)
 {
     const auto tokens = merge_addresses(tokenize(text), lexicon);
+    const auto title_names = names_after_titles(tokens);
     const auto mid_sentence_capitals = capitalized_mid_sentence(tokens);
     Pseudonyms pseudonyms;
     std::string output;
     for (const auto& token : tokens) {
-        const auto verdict = classify(token, lexicon, mid_sentence_capitals, remove_numbers);
+        const auto verdict = classify(token, lexicon, title_names, mid_sentence_capitals, remove_numbers);
         if (verdict == Verdict::Keep)
             output += token.text;
         else if (mode == Mode::Anon || token.kind == TokenKind::Number)

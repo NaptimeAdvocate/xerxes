@@ -80,14 +80,15 @@ Per word, first match:
 
 0. in `denied.txt` -> anonymized, PERSON if in `names.txt`
 1. in `specific.txt` -> kept
-2. in `grammatical.txt` -> kept
+2. in `grammatical.txt`, or a title (`Monsieur`, `Mme`, `Dr`...) -> kept
 3. in `names.txt` only -> PERSON
 4. in `names.txt` and `base.txt`, capitalized, and capitalized mid-sentence somewhere in the file -> PERSON
 5. in `base.txt` -> kept
 6. anything else -> anonymized
 
+- Capitalized word after a title (`Madame Fourchette`): counts as in `names.txt` for the whole file.
 - Always anonymized: emails (anything with `@`), phone numbers (10+ digits), identifiers starting with a letter (`ID4521`).
-- Street names after a number and `rue`, `avenue`, `boulevard`...: `14 rue de la Paix, Paris` -> `14 rue [ANONYMIZED], Paris`.
+- Street names after a number and `rue`, `avenue`, `boulevard`...: `14 rue de la Paix, Paris` -> `14 rue de la [ANONYMIZED], Paris`.
 - Kept unless `REMNUM`: numbers, including stuff like `1er` and `14h30`.
 - Elisions split: `c'est` -> `c'` + `est`.
 - Sentence start: line start, or after `.` `!` `?` `…` `:`, except after `M.` `Mme.` `Mlle.` `Dr.` `Me.` `Pr.`

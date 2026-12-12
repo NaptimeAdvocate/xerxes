@@ -47,14 +47,16 @@ saved to out/monday.txt
 | `HELP` | command list |
 | `SETUP "sample"` | review of unknown words in a sample. Accepted words are added to `specific.txt` |
 | `UNKNOWN "sample"` | unknown words of a sample, without review |
-| `ANON "in" OUTPUT "out" [REMNUM]` | sensitive words -> `[ANONYMIZED]` |
-| `PSEUDO "in" OUTPUT "out" [REMNUM]` | names -> `[PERSON-nnnnnnn]`, other sensitive words -> `[ANONYMIZED-nnnnnnn]` |
+| `ANON "in" OUTPUT "out" [REMNUM] [REMDATE]` | sensitive words -> `[ANONYMIZED]` |
+| `PSEUDO "in" OUTPUT "out" [REMNUM] [REMDATE]` | names -> `[PERSON-nnnnnnn]`, other sensitive words -> `[ANONYMIZED-nnnnnnn]` |
 | `KEEP "word" ...` / `UNKEEP "word" ...` | one or more words in / out of `specific.txt` |
 | `DENY "word" ...` / `UNDENY "word" ...` | one or more words in / out of `denied.txt` |
 | `SPECIFIC` / `DENIED` | words of `specific.txt` / `denied.txt` |
 | `EXIT` | exit |
 
 `REMNUM`: numbers -> `[ANONYMIZED]`. Without the `REMNUM` argument numbers are kept.
+
+`REMDATE`: dates (`12/03/1985`, `12/03`, `1er janvier 2020`, `mars 2024`) -> `[ANONYMIZED]`. Without the `REMDATE` argument dates are kept.
 
 ## Word lists
 

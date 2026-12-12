@@ -18,6 +18,7 @@ struct Command {
     std::filesystem::path output;
     std::vector<std::string> words;
     bool remove_numbers = false;
+    bool remove_dates = false;
 };
 
 std::optional<Command> parse_command(std::string_view line);

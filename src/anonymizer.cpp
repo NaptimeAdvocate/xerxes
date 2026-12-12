@@ -19,6 +19,8 @@ constexpr std::string_view street_number_parts[] = {" ", ",", "bis", "ter"};
 constexpr std::string_view street_fillers[] = {" ", "-", "l'", "d'", "de", "du", "des", "la", "le", "les"};
 constexpr std::string_view titles[] = {"monsieur", "madame", "mademoiselle", "docteur", "maitre", "professeur",
                                        "m", "mme", "mlle", "dr", "me", "pr"};
+constexpr std::string_view months[] = {"janvier", "fevrier", "mars",      "avril",   "mai",      "juin",
+                                       "juillet", "aout",    "septembre", "octobre", "novembre", "decembre"};
 
 bool listed(const auto& list, std::string_view word)
 {
@@ -74,6 +76,51 @@ std::vector<Token> merge_addresses(const std::vector<Token>& tokens, const Lexic
     return merged;
 }
 
+bool number_at(const std::vector<Token>& tokens, std::size_t i, std::size_t min_size, std::size_t max_size)
+{
+    return i < tokens.size() && tokens[i].kind == TokenKind::Number && tokens[i].text.size() >= min_size
+        && tokens[i].text.size() <= max_size;
+}
+
+bool text_at(const std::vector<Token>& tokens, std::size_t i, std::string_view text)
+{
+    return i < tokens.size() && tokens[i].text == text;
+}
+
+bool month_at(const std::vector<Token>& tokens, std::size_t i)
+{
+    return i < tokens.size() && tokens[i].kind == TokenKind::Word && listed(months, fold(tokens[i].text));
+}
+
+std::size_t date_length(const std::vector<Token>& tokens, std::size_t i)
+{
+    if (number_at(tokens, i, 1, 2) && text_at(tokens, i + 1, "/") && number_at(tokens, i + 2, 1, 2))
+        return text_at(tokens, i + 3, "/") && number_at(tokens, i + 4, 2, 4) ? 5 : 3;
+    const bool day = number_at(tokens, i, 1, 3) && text_at(tokens, i + 1, " ") && month_at(tokens, i + 2);
+    const auto month = day ? i + 2 : i;
+    const bool year = text_at(tokens, month + 1, " ") && number_at(tokens, month + 2, 4, 4);
+    if (!month_at(tokens, month) || (!day && !year))
+        return 0;
+    return month - i + (year ? 3 : 1);
+}
+
+std::vector<Token> merge_dates(const std::vector<Token>& tokens)
+{
+    std::vector<Token> merged;
+    for (std::size_t i = 0; i < tokens.size(); ++i) {
+        const auto length = date_length(tokens, i);
+        if (!length) {
+            merged.push_back(tokens[i]);
+            continue;
+        }
+        const auto start = tokens[i].text.data();
+        const auto end = tokens[i + length - 1].text.data() + tokens[i + length - 1].text.size();
+        merged.push_back({TokenKind::Date, {start, end}});
+        i += length - 1;
+    }
+    return merged;
+}
+
 bool capitalized(std::string_view word)
 {
     std::size_t pos = 0;
@@ -121,6 +168,7 @@ Verdict classify(const Token& token, const Lexicon& lexicon, const WordSet& titl
     case TokenKind::Email:
     case TokenKind::Identifier:
     case TokenKind::Address:
+    case TokenKind::Date:
         return Verdict::Redact;
     case TokenKind::Word:
         break;
@@ -140,9 +188,11 @@ Verdict classify(const Token& token, const Lexicon& lexicon, const WordSet& titl
 
 } // namespace
 
-std::string anonymize(std::string_view text, const Lexicon& lexicon, Mode mode, bool remove_numbers)
+std::string anonymize(std::string_view text, const Lexicon& lexicon, Mode mode, bool remove_numbers, bool remove_dates)
 {
-    const auto tokens = merge_addresses(tokenize(text), lexicon);
+    auto tokens = merge_addresses(tokenize(text), lexicon);
+    if (remove_dates)
+        tokens = merge_dates(tokens);
     const auto title_names = names_after_titles(tokens);
     const auto mid_sentence_capitals = capitalized_mid_sentence(tokens);
     Pseudonyms pseudonyms;
@@ -151,7 +201,7 @@ std::string anonymize(std::string_view text, const Lexicon& lexicon, Mode mode, 
         const auto verdict = classify(token, lexicon, title_names, mid_sentence_capitals, remove_numbers);
         if (verdict == Verdict::Keep)
             output += token.text;
-        else if (mode == Mode::Anon || token.kind == TokenKind::Number)
+        else if (mode == Mode::Anon || token.kind == TokenKind::Number || token.kind == TokenKind::Date)
             output += "[ANONYMIZED]";
         else
             output += pseudonyms.get(verdict == Verdict::Person ? "PERSON" : "ANONYMIZED", fold(token.text));

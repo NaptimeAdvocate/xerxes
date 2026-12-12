@@ -20,8 +20,10 @@ constexpr std::string_view help = R"(
   HELP                                this list
   SETUP "sample"                      review of unknown words in a sample
   UNKNOWN "sample"                    unknown words of a sample, no review
-  ANON "in" OUTPUT "out" [REMNUM]     sensitive words -> [ANONYMIZED]
-  PSEUDO "in" OUTPUT "out" [REMNUM]   names -> [PERSON-nnnnnnn]
+  ANON "in" OUTPUT "out" [REMNUM] [REMDATE]
+                                      sensitive words -> [ANONYMIZED]
+  PSEUDO "in" OUTPUT "out" [REMNUM] [REMDATE]
+                                      names -> [PERSON-nnnnnnn]
                                       other sensitive words -> [ANONYMIZED-nnnnnnn]
   KEEP "word" ...                     word never anonymized (specific.txt)
   UNKEEP "word" ...                   word out of specific.txt
@@ -32,6 +34,7 @@ constexpr std::string_view help = R"(
   EXIT                                exit
 
   REMNUM                              numbers anonymized as well
+  REMDATE                             dates anonymized as well
 
 )";
 
@@ -147,6 +150,8 @@ std::optional<Command> parse_command(std::string_view line)
             const auto option = upper(words[i]);
             if (option == "REMNUM") {
                 command.remove_numbers = true;
+            } else if (option == "REMDATE") {
+                command.remove_dates = true;
             } else if (option == "OUTPUT") {
                 if (++i == words.size())
                     break;
@@ -180,7 +185,8 @@ void execute(const Command& command, Lexicon& lexicon)
     case CommandKind::Anon:
     case CommandKind::Pseudo: {
         const auto mode = command.kind == CommandKind::Anon ? Mode::Anon : Mode::Pseudo;
-        write_file(command.output, anonymize(read_file(command.input), lexicon, mode, command.remove_numbers));
+        write_file(command.output,
+                   anonymize(read_file(command.input), lexicon, mode, command.remove_numbers, command.remove_dates));
         std::cout << "saved to " << to_utf8(command.output) << '\n';
         break;
     }

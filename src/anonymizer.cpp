@@ -3,12 +3,73 @@
 #include "tokenizer.hpp"
 #include "utf8.hpp"
 
+#include <algorithm>
 #include <vector>
 
 namespace xerxes {
 namespace {
 
 enum class Verdict { Keep, Person, Redact };
+enum class StreetPart { None, Filler, Name };
+
+constexpr std::string_view street_types[] = {"rue", "avenue", "boulevard", "bd", "impasse", "allee", "chemin", "place",
+                                             "quai", "route", "square", "passage", "cours", "voie", "sentier", "ruelle",
+                                             "cite", "residence", "lotissement", "hameau", "faubourg", "esplanade", "promenade"};
+constexpr std::string_view street_number_parts[] = {" ", ",", "bis", "ter"};
+constexpr std::string_view street_fillers[] = {" ", "-", "l'", "d'", "de", "du", "des", "la", "le", "les"};
+
+bool listed(const auto& list, std::string_view word)
+{
+    return std::ranges::find(list, word) != std::ranges::end(list);
+}
+
+bool street_start(const std::vector<Token>& tokens, std::size_t i)
+{
+    if (tokens[i].kind != TokenKind::Word || !listed(street_types, fold(tokens[i].text)))
+        return false;
+    while (i > 0 && listed(street_number_parts, fold(tokens[i - 1].text)))
+        --i;
+    return i > 0 && tokens[i - 1].kind == TokenKind::Number;
+}
+
+StreetPart street_part(const Token& token, const Token& previous, const Lexicon& lexicon)
+{
+    const auto word = fold(token.text);
+    if (token.kind == TokenKind::Number || token.kind == TokenKind::Identifier)
+        return StreetPart::Name;
+    if (token.kind == TokenKind::Word && (previous.text == "-" || !lexicon.grammatical.contains(word)))
+        return StreetPart::Name;
+    return listed(street_fillers, word) ? StreetPart::Filler : StreetPart::None;
+}
+
+std::vector<Token> merge_addresses(const std::vector<Token>& tokens, const Lexicon& lexicon)
+{
+    std::vector<Token> merged;
+    for (std::size_t i = 0; i < tokens.size(); ++i) {
+        merged.push_back(tokens[i]);
+        if (!street_start(tokens, i))
+            continue;
+        std::size_t first = 0;
+        std::size_t last = 0;
+        for (auto k = i + 1; k < tokens.size(); ++k) {
+            const auto part = street_part(tokens[k], tokens[k - 1], lexicon);
+            if (part == StreetPart::None)
+                break;
+            if (part == StreetPart::Name) {
+                first = first ? first : k;
+                last = k;
+            }
+        }
+        if (!first)
+            continue;
+        const auto start = tokens[first].text.data();
+        const auto end = tokens[last].text.data() + tokens[last].text.size();
+        merged.insert(merged.end(), tokens.begin() + i + 1, tokens.begin() + first);
+        merged.push_back({TokenKind::Address, {start, end}});
+        i = last;
+    }
+    return merged;
+}
 
 bool capitalized(std::string_view word)
 {
@@ -39,6 +100,7 @@ Verdict classify(const Token& token, const Lexicon& lexicon, const WordSet& mid_
     case TokenKind::Phone:
     case TokenKind::Email:
     case TokenKind::Identifier:
+    case TokenKind::Address:
         return Verdict::Redact;
     case TokenKind::Word:
         break;
@@ -60,7 +122,7 @@ Verdict classify(const Token& token, const Lexicon& lexicon, const WordSet& mid_
 
 std::string anonymize(std::string_view text, const Lexicon& lexicon, Mode mode, bool remove_numbers)
 {
-    const auto tokens = tokenize(text);
+    const auto tokens = merge_addresses(tokenize(text), lexicon);
     const auto mid_sentence_capitals = capitalized_mid_sentence(tokens);
     Pseudonyms pseudonyms;
     std::string output;

@@ -5,7 +5,7 @@
 
 namespace xerxes {
 
-enum class TokenKind { Word, Number, Phone, Email, Identifier, Marker, Other };
+enum class TokenKind { Word, Number, Phone, Email, Identifier, Address, Marker, Other };
 
 struct Token {
     TokenKind kind;

@@ -87,6 +87,7 @@ Per word, first match:
 6. anything else -> anonymized
 
 - Always anonymized: emails (anything with `@`), phone numbers (10+ digits), identifiers starting with a letter (`ID4521`).
+- Street names after a number and `rue`, `avenue`, `boulevard`...: `14 rue de la Paix, Paris` -> `14 rue [ANONYMIZED], Paris`.
 - Kept unless `REMNUM`: numbers, including stuff like `1er` and `14h30`.
 - Elisions split: `c'est` -> `c'` + `est`.
 - Sentence start: line start, or after `.` `!` `?` `…` `:`, except after `M.` `Mme.` `Mlle.` `Dr.` `Me.` `Pr.`

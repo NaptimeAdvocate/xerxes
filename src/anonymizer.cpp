@@ -195,16 +195,27 @@ std::string anonymize(std::string_view text, const Lexicon& lexicon, Mode mode, 
         tokens = merge_dates(tokens);
     const auto title_names = names_after_titles(tokens);
     const auto mid_sentence_capitals = capitalized_mid_sentence(tokens);
+    const auto verdict_of = [&](const Token& token) {
+        return classify(token, lexicon, title_names, mid_sentence_capitals, remove_numbers);
+    };
     Pseudonyms pseudonyms;
     std::string output;
-    for (const auto& token : tokens) {
-        const auto verdict = classify(token, lexicon, title_names, mid_sentence_capitals, remove_numbers);
+    for (std::size_t i = 0; i < tokens.size(); ++i) {
+        const auto& token = tokens[i];
+        const auto verdict = verdict_of(token);
+        auto text = token.text;
+        while (verdict == Verdict::Person && i + 2 < tokens.size()
+               && (tokens[i + 1].text == " " || tokens[i + 1].text == "-")
+               && verdict_of(tokens[i + 2]) == Verdict::Person) {
+            i += 2;
+            text = {text.data(), tokens[i].text.data() + tokens[i].text.size()};
+        }
         if (verdict == Verdict::Keep)
-            output += token.text;
+            output += text;
         else if (mode == Mode::Anon || token.kind == TokenKind::Number || token.kind == TokenKind::Date)
             output += "[ANONYMIZED]";
         else
-            output += pseudonyms.get(verdict == Verdict::Person ? "PERSON" : "ANONYMIZED", fold(token.text));
+            output += pseudonyms.get(verdict == Verdict::Person ? "PERSON" : "ANONYMIZED", fold(text));
     }
     return output;
 }

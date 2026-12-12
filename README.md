@@ -96,6 +96,7 @@ Per word, first match:
 - Kept unless `REMNUM`: numbers, including stuff like `1er` and `14h30`.
 - Elisions split: `c'est` -> `c'` + `est`.
 - Sentence start: line start, or after `.` `!` `?` `…` `:`, except after `M.` `Mme.` `Mlle.` `Dr.` `Me.` `Pr.`
+- Names separated by a space or `-` (`Jean-Pierre Martin`) -> one tag.
 - PSEUDO: 7 random digits, unique and consistent within a file
 
 ## Credits

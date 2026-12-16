@@ -54,7 +54,7 @@ saved to out/monday.txt
 | `SPECIFIC` / `DENIED` | words of `specific.txt` / `denied.txt` |
 | `EXIT` | exit |
 
-Folder as `"in"`: each file in it -> same name in the `"out"` folder, subfolders skipped.
+Folder as `"in"`: each file in it -> `001.txt`, `002.txt`... in the `"out"` folder, in alphabetical order, subfolders skipped. The original names are only shown in the console.
 
 `REMNUM`: numbers -> `[ANONYMIZED]`. Without the `REMNUM` argument numbers are kept.
 

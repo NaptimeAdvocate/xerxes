@@ -120,7 +120,21 @@ void anonymize_file(const Command& command, const std::filesystem::path& input, 
 {
     const auto mode = command.kind == CommandKind::Anon ? Mode::Anon : Mode::Pseudo;
     write_file(output, anonymize(read_file(input), lexicon, mode, command.remove_numbers, command.remove_dates));
-    std::cout << "saved to " << to_utf8(output) << '\n';
+}
+
+void anonymize_folder(const Command& command, const Lexicon& lexicon)
+{
+    std::vector<std::filesystem::path> files;
+    for (const auto& entry : std::filesystem::directory_iterator(command.input))
+        if (entry.is_regular_file())
+            files.push_back(entry.path());
+    std::ranges::sort(files);
+    for (std::size_t i = 0; i < files.size(); ++i) {
+        std::filesystem::path name = std::format("{:03}", i + 1);
+        name += files[i].extension();
+        anonymize_file(command, files[i], command.output / name, lexicon);
+        std::cout << to_utf8(files[i].filename()) << " -> " << to_utf8(name) << '\n';
+    }
 }
 
 } // namespace
@@ -192,13 +206,11 @@ void execute(const Command& command, Lexicon& lexicon)
         break;
     case CommandKind::Anon:
     case CommandKind::Pseudo:
-        if (!std::filesystem::is_directory(command.input)) {
+        if (std::filesystem::is_directory(command.input))
+            anonymize_folder(command, lexicon);
+        else
             anonymize_file(command, command.input, command.output, lexicon);
-            break;
-        }
-        for (const auto& entry : std::filesystem::directory_iterator(command.input))
-            if (entry.is_regular_file())
-                anonymize_file(command, entry.path(), command.output / entry.path().filename(), lexicon);
+        std::cout << "saved to " << to_utf8(command.output) << '\n';
         break;
     case CommandKind::Keep:
         keep(lexicon, command.words);

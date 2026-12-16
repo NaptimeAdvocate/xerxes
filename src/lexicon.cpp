@@ -14,7 +14,7 @@ WordSet load_words(const std::filesystem::path& file)
     std::ifstream in(file);
     for (std::string line; std::getline(in, line);)
         if (!line.empty())
-            words.insert(fold(line));
+            words.insert(normalize(line));
     return words;
 }
 
@@ -53,6 +53,13 @@ Lexicon load_lexicon(const std::filesystem::path& directory)
     };
 }
 
+std::string normalize(std::string_view words)
+{
+    auto normalized = fold(words);
+    std::ranges::replace(normalized, '-', ' ');
+    return normalized;
+}
+
 std::vector<std::string> sorted(const WordSet& words)
 {
     std::vector<std::string> list(words.begin(), words.end());
@@ -63,8 +70,8 @@ std::vector<std::string> sorted(const WordSet& words)
 void keep(Lexicon& lexicon, const std::vector<std::string>& words)
 {
     for (const auto& word : words) {
-        lexicon.denied.erase(fold(word));
-        lexicon.specific.insert(fold(word));
+        lexicon.denied.erase(normalize(word));
+        lexicon.specific.insert(normalize(word));
     }
     save(lexicon);
 }
@@ -72,15 +79,15 @@ void keep(Lexicon& lexicon, const std::vector<std::string>& words)
 void unkeep(Lexicon& lexicon, const std::vector<std::string>& words)
 {
     for (const auto& word : words)
-        lexicon.specific.erase(fold(word));
+        lexicon.specific.erase(normalize(word));
     save(lexicon);
 }
 
 void deny(Lexicon& lexicon, const std::vector<std::string>& words)
 {
     for (const auto& word : words) {
-        lexicon.specific.erase(fold(word));
-        lexicon.denied.insert(fold(word));
+        lexicon.specific.erase(normalize(word));
+        lexicon.denied.insert(normalize(word));
     }
     save(lexicon);
 }
@@ -88,7 +95,7 @@ void deny(Lexicon& lexicon, const std::vector<std::string>& words)
 void undeny(Lexicon& lexicon, const std::vector<std::string>& words)
 {
     for (const auto& word : words)
-        lexicon.denied.erase(fold(word));
+        lexicon.denied.erase(normalize(word));
     save(lexicon);
 }
 

@@ -95,6 +95,7 @@ Per word, first match:
 - Street names after a number and `rue`, `avenue`, `boulevard`...: `14 rue de la Paix, Paris` -> `14 rue de la [ANONYMIZED], Paris`.
 - Kept unless `REMNUM`: numbers, including stuff like `1er` and `14h30`.
 - Elisions split: `c'est` -> `c'` + `est`.
+- Expressions in `specific.txt` or `denied.txt` (`Crédit Agricole`): matched as a whole, before single words, space or `-`.
 - Sentence start: line start, or after `.` `!` `?` `…` `:`, except after `M.` `Mme.` `Mlle.` `Dr.` `Me.` `Pr.`
 - Names separated by a space or `-` (`Jean-Pierre Martin`) -> one tag.
 - PSEUDO: 7 random digits, unique and consistent within a file

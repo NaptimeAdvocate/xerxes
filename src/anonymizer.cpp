@@ -126,6 +126,33 @@ std::vector<Token> merge_dates(const std::vector<Token>& tokens)
     return merged;
 }
 
+std::vector<Token> merge_phrases(const std::vector<Token>& tokens, const Lexicon& lexicon)
+{
+    std::size_t longest = 0;
+    for (const auto* words : {&lexicon.specific, &lexicon.denied})
+        for (const auto& word : *words)
+            longest = std::max(longest, word.size());
+    std::vector<Token> merged;
+    for (std::size_t i = 0; i < tokens.size(); ++i) {
+        auto last = i;
+        std::string phrase;
+        for (auto k = i; k < tokens.size() && phrase.size() < longest; ++k) {
+            phrase += normalize(tokens[k].text);
+            if (k > i && (lexicon.specific.contains(phrase) || lexicon.denied.contains(phrase)))
+                last = k;
+        }
+        if (last == i) {
+            merged.push_back(tokens[i]);
+            continue;
+        }
+        const auto start = tokens[i].text.data();
+        const auto end = tokens[last].text.data() + tokens[last].text.size();
+        merged.push_back({TokenKind::Word, {start, end}, tokens[i].sentence_start});
+        i = last;
+    }
+    return merged;
+}
+
 bool capitalized(std::string_view word)
 {
     std::size_t pos = 0;
@@ -179,7 +206,7 @@ Verdict classify(const Token& token, const Lexicon& lexicon, const WordSet& titl
         break;
     }
 
-    const auto word = fold(token.text);
+    const auto word = normalize(token.text);
     const bool name = lexicon.names.contains(word) || title_names.contains(word);
     if (lexicon.denied.contains(word))
         return name ? Verdict::Person : Verdict::Redact;
@@ -199,6 +226,7 @@ std::string anonymize(std::string_view text, const Lexicon& lexicon, Mode mode, 
     auto tokens = merge_addresses(tokenize(text), lexicon);
     if (remove_dates)
         tokens = merge_dates(tokens);
+    tokens = merge_phrases(tokens, lexicon);
     const auto title_names = names_after_titles(tokens);
     const auto mid_sentence_capitals = capitalized_mid_sentence(tokens);
     const auto verdict_of = [&](const Token& token) {
@@ -221,7 +249,7 @@ std::string anonymize(std::string_view text, const Lexicon& lexicon, Mode mode, 
         else if (mode == Mode::Anon || token.kind == TokenKind::Number || token.kind == TokenKind::Date)
             output += "[ANONYMIZED]";
         else
-            output += pseudonyms.get(verdict == Verdict::Person ? "PERSON" : "ANONYMIZED", fold(text));
+            output += pseudonyms.get(verdict == Verdict::Person ? "PERSON" : "ANONYMIZED", normalize(text));
     }
     return output;
 }

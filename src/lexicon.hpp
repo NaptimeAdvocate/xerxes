@@ -2,6 +2,7 @@
 
 #include <filesystem>
 #include <string>
+#include <string_view>
 #include <unordered_set>
 #include <vector>
 
@@ -19,6 +20,7 @@ struct Lexicon {
 };
 
 Lexicon load_lexicon(const std::filesystem::path& directory);
+std::string normalize(std::string_view words);
 std::vector<std::string> sorted(const WordSet& words);
 
 void keep(Lexicon& lexicon, const std::vector<std::string>& words);

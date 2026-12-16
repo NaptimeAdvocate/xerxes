@@ -28,7 +28,7 @@ shown words that would otherwise be anonymized and be able to add them in a dict
 Needs CMake 3.20+, Ninja and a C++20 compiler with `<format>` (GCC 13+, Clang 17+).
 
 ```
-cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=g++
+cmake -S . -B build -G Ninja -DCMAKE_CXX_COMPILER=g++ -DCMAKE_BUILD_TYPE=Release
 cmake --build build
 ```
 
@@ -58,7 +58,7 @@ Folder as `"in"`: each file in it -> same name in the `"out"` folder, subfolders
 
 `REMNUM`: numbers -> `[ANONYMIZED]`. Without the `REMNUM` argument numbers are kept.
 
-`REMDATE`: dates (`12/03/1985`, `12/03`, `1er janvier 2020`, `mars 2024`) -> `[ANONYMIZED]`. Without the `REMDATE` argument dates are kept.
+`REMDATE`: dates (`12/03/1985`, `12-03-1985`, `1985-03-12`, `12/03`, `1er janvier 2020`, `mars 2024`) -> `[ANONYMIZED]`. Without the `REMDATE` argument dates are kept.
 
 ## Word lists
 
@@ -91,7 +91,7 @@ Per word, first match:
 6. anything else -> anonymized
 
 - Capitalized word after a title (`Madame Fourchette`): counts as in `names.txt` for the whole file.
-- Always anonymized: emails (anything with `@`), phone numbers (10+ digits), identifiers starting with a letter (`ID4521`).
+- Always anonymized: emails (anything with `@`), websites, phone numbers (10+ digits), identifiers (`ID4521`, `AB-123-CD`, `4521-A`).
 - Street names after a number and `rue`, `avenue`, `boulevard`...: `14 rue de la Paix, Paris` -> `14 rue de la [ANONYMIZED], Paris`.
 - Kept unless `REMNUM`: numbers, including stuff like `1er` and `14h30`.
 - Elisions split: `c'est` -> `c'` + `est`.

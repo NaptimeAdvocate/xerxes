@@ -159,7 +159,7 @@ WordSet names_after_titles(const std::vector<Token>& tokens)
 }
 
 Verdict classify(const Token& token, const Lexicon& lexicon, const WordSet& title_names,
-                 const WordSet& mid_sentence_capitals, bool remove_numbers)
+                 const WordSet& mid_sentence_capitals, bool remove_numbers, bool remove_dates)
 {
     switch (token.kind) {
     case TokenKind::Other:
@@ -167,11 +167,13 @@ Verdict classify(const Token& token, const Lexicon& lexicon, const WordSet& titl
         return Verdict::Keep;
     case TokenKind::Number:
         return remove_numbers ? Verdict::Redact : Verdict::Keep;
+    case TokenKind::Date:
+        return remove_numbers || remove_dates ? Verdict::Redact : Verdict::Keep;
     case TokenKind::Phone:
     case TokenKind::Email:
+    case TokenKind::Website:
     case TokenKind::Identifier:
     case TokenKind::Address:
-    case TokenKind::Date:
         return Verdict::Redact;
     case TokenKind::Word:
         break;
@@ -200,7 +202,7 @@ std::string anonymize(std::string_view text, const Lexicon& lexicon, Mode mode, 
     const auto title_names = names_after_titles(tokens);
     const auto mid_sentence_capitals = capitalized_mid_sentence(tokens);
     const auto verdict_of = [&](const Token& token) {
-        return classify(token, lexicon, title_names, mid_sentence_capitals, remove_numbers);
+        return classify(token, lexicon, title_names, mid_sentence_capitals, remove_numbers, remove_dates);
     };
     Pseudonyms pseudonyms;
     std::string output;

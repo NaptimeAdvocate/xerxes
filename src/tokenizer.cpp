@@ -4,12 +4,18 @@
 #include "utf8.hpp"
 
 #include <algorithm>
+#include <regex>
 
 namespace xerxes {
 namespace {
 
 constexpr std::string_view elisions[] = {"c", "d", "j", "l", "m", "n", "s", "t", "qu", "jusqu", "lorsqu", "puisqu", "quoiqu"};
 constexpr std::string_view titles[] = {"m", "mme", "mlle", "dr", "me", "pr"};
+
+const std::regex website(R"(([Hh]ttps?://|[Ww]ww\.)\S*[\w/]|\w[\w-]*(\.[\w-]+)*\.(fr|com|net|org|eu)\b(/(\S*[\w/])?)?)");
+const std::regex date(R"((\d{1,2}([-./])\d{1,2}\2(19|20)\d\d|(19|20)\d\d-\d\d-\d\d(T[\d:]+)?)(?!\w))");
+const std::regex identifier(R"((?=([A-Z-]*\d){3})(?=[\d-]*[A-Z])[A-Z\d]+(-[A-Z\d]+)+(?!\w))");
+const std::regex slash_phone(R"(\d\d(/\d\d){4}(?!\d))");
 
 bool listed(const auto& list, std::string_view word)
 {
@@ -39,6 +45,15 @@ bool digit_at(std::string_view text, std::size_t pos)
 char32_t code_point_at(std::string_view text, std::size_t pos)
 {
     return pos < text.size() ? decode(text, pos) : U'\0';
+}
+
+std::size_t match_length(std::string_view rest, const std::regex& pattern)
+{
+    if (!digit_at(rest, 0) && !is_letter(code_point_at(rest, 0)))
+        return 0;
+    std::match_results<std::string_view::const_iterator> match;
+    std::regex_search(rest.begin(), rest.end(), match, pattern, std::regex_constants::match_continuous);
+    return match.length();
 }
 
 std::size_t marker_length(std::string_view rest)
@@ -73,6 +88,8 @@ std::size_t email_length(std::string_view rest)
 
 std::size_t phone_length(std::string_view rest)
 {
+    if (const auto length = match_length(rest, slash_phone))
+        return length;
     std::size_t length = byte_at(rest, 0) == '+' ? 1 : 0;
     int digits = 0;
     while (digit_at(rest, length)) {
@@ -149,6 +166,12 @@ std::vector<Token> tokenize(std::string_view text)
             add(TokenKind::Marker, length);
         } else if (const auto length = email_length(rest)) {
             add(TokenKind::Email, length);
+        } else if (const auto length = match_length(rest, website)) {
+            add(TokenKind::Website, length);
+        } else if (const auto length = match_length(rest, date)) {
+            add(TokenKind::Date, length);
+        } else if (const auto length = match_length(rest, identifier)) {
+            add(TokenKind::Identifier, length);
         } else if (const auto length = phone_length(rest)) {
             add(TokenKind::Phone, length);
         } else if (is_digit(c)) {

@@ -63,6 +63,17 @@ bool is_upper(char32_t c)
     return lower(c) != c;
 }
 
+bool is_utf8(std::string_view text)
+{
+    int expected = 0;
+    for (const unsigned char c : text) {
+        if (c == 0 || ((c & 0xC0) == 0x80) != (expected > 0))
+            return false;
+        expected = expected > 0 ? expected - 1 : c >= 0xF0 ? 3 : c >= 0xE0 ? 2 : c >= 0xC0 ? 1 : 0;
+    }
+    return expected == 0;
+}
+
 std::string fold(std::string_view word)
 {
     std::string folded;

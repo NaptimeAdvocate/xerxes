@@ -56,6 +56,8 @@ saved to out/monday.txt
 
 Folder as `"in"`: each file in it -> `001.txt`, `002.txt`... in the `"out"` folder, in alphabetical order, subfolders skipped. The original names are only shown in the console.
 
+Input files must be UTF-8 text, anything else is refused. A folder run stops at the first refused file.
+
 `REMNUM`: numbers -> `[ANONYMIZED]`. Without the `REMNUM` argument numbers are kept.
 
 `REMDATE`: dates (`12/03/1985`, `12-03-1985`, `1985-03-12`, `12/03`, `1er janvier 2020`, `mars 2024`) -> `[ANONYMIZED]`. Without the `REMDATE` argument dates are kept.

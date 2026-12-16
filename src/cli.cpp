@@ -79,7 +79,10 @@ std::string read_file(const std::filesystem::path& path)
     std::ifstream in(path, std::ios::binary);
     if (!in)
         throw Error("cannot open " + to_utf8(path));
-    return {std::istreambuf_iterator<char>(in), {}};
+    std::string text{std::istreambuf_iterator<char>(in), {}};
+    if (!is_utf8(text))
+        throw Error(to_utf8(path) + " is not a UTF-8 text file");
+    return text;
 }
 
 void write_file(const std::filesystem::path& path, std::string_view content)

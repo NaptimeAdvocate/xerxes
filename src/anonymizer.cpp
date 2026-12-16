@@ -21,6 +21,11 @@ constexpr std::string_view titles[] = {"monsieur", "madame", "mademoiselle", "do
                                        "m", "mme", "mlle", "dr", "me", "pr"};
 constexpr std::string_view months[] = {"janvier", "fevrier", "mars",      "avril",   "mai",      "juin",
                                        "juillet", "aout",    "septembre", "octobre", "novembre", "decembre"};
+// People named Pierre are a pain why why whyyy but I mean at the same time who uses the
+// word "pierre" in a conversation so maybe we should just assume Pierre is always a name
+constexpr std::string_view first_names[] = {"aime", "aimee", "ange", "blanche", "claire", "desire", "fleur", "honore",
+                                            "jean", "lois", "manuel", "maria", "marie", "marin", "marine", "max",
+                                            "noel", "peter", "pierre", "reine", "roman", "rose", "thomas", "victoire"};
 
 bool listed(const auto& list, std::string_view word)
 {
@@ -127,9 +132,7 @@ bool capitalized(std::string_view word)
     return is_upper(decode(word, pos));
 }
 
-// Pierre at sentence start: a name if capitalized mid-sentence elsewhere in the file
-// People named Pierre are a pain why why whyyy but I mean at the same time who uses the
-// word "pierre" in a conversation so maybe we should just assume Pierre is always a name
+// Petit at sentence start: a name if capitalized mid-sentence elsewhere in the file
 WordSet capitalized_mid_sentence(const std::vector<Token>& tokens)
 {
     WordSet words;
@@ -181,7 +184,8 @@ Verdict classify(const Token& token, const Lexicon& lexicon, const WordSet& titl
     if (lexicon.specific.contains(word) || lexicon.grammatical.contains(word) || listed(titles, word))
         return Verdict::Keep;
     const bool known = lexicon.base.contains(word);
-    if (name && (!known || (capitalized(token.text) && mid_sentence_capitals.contains(word))))
+    const bool likely_name = listed(first_names, word) || mid_sentence_capitals.contains(word);
+    if (name && (!known || (capitalized(token.text) && likely_name)))
         return Verdict::Person;
     return known ? Verdict::Keep : Verdict::Redact;
 }

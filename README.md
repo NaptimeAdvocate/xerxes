@@ -8,7 +8,7 @@ This project's name is a reference to the excellent Deftones song.
 
 > **Warning:** xerxes does not guarantee that all personal data is removed.
 > Review the output before sharing it. You remain responsible for the data you process.
-> For instance, first name that is also a common French word (Pierre) at the start
+> For instance, a surname that is also a common French word (Petit) at the start
 > of a sentence is kept, unless it appears capitalized mid-sentence elsewhere in the file.
 
 #### How does it work ?
@@ -86,7 +86,7 @@ Per word, first match:
 1. in `specific.txt` -> kept
 2. in `grammatical.txt`, or a title (`Monsieur`, `Mme`, `Dr`...) -> kept
 3. in `names.txt` only -> PERSON
-4. in `names.txt` and `base.txt`, capitalized, and capitalized mid-sentence somewhere in the file -> PERSON
+4. in `names.txt` and `base.txt`, capitalized, and either a common first name (`Pierre`, `Marie`...) or capitalized mid-sentence somewhere in the file -> PERSON
 5. in `base.txt` -> kept
 6. anything else -> anonymized
 
@@ -107,7 +107,7 @@ Sources retrieved on 2026-12-01.
   New, B., Pallier, C., Schalchli, G., Bourgin, J., & Gimenes, M. (2026). Lexique 4: A major upgrade of the "Lexique" French lexical database. *Behavior Research Methods*, 58(5), 140.
 - `names.txt`:
   - [Wikidata](https://www.wikidata.org) family names and given names, [CC0](https://creativecommons.org/publicdomain/zero/1.0/), queried through [QLever](https://qlever.dev).
-  - Source : Insee, [Fichier des prénoms, édition 2025](https://www.insee.fr/fr/statistiques/8595130), mise à jour du 16/07/2026, [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/). Also used for `base.txt`: births per first name.
+  - Source : Insee, [Fichier des prénoms, édition 2025](https://www.insee.fr/fr/statistiques/8595130), mise à jour du 16/07/2026, [Licence Ouverte 2.0](https://www.etalab.gouv.fr/licence-ouverte-open-licence/). Also used for `base.txt` and the common first names in `anonymizer.cpp`: births per first name.
 
 ## License
 
